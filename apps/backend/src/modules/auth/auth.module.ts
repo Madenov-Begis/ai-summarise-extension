@@ -12,10 +12,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get('JWT_SECRET'),
-        signOptions: {
-          expiresIn: config.get('JWT_EXPIRES_IN', '15m'),
-        },
+        secret: config.get('SUPABASE_JWT_SECRET'),
+        // No signOptions needed as we only verify Supabase tokens, not sign them
       }),
     }),
   ],

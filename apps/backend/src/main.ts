@@ -11,6 +11,7 @@ async function bootstrap() {
     origin: [
       'chrome-extension://*',
       process.env.FRONTEND_URL || 'http://localhost:5173',
+      process.env.ADMIN_CORS_ORIGIN || 'http://localhost:5174',
     ],
     credentials: true,
   });

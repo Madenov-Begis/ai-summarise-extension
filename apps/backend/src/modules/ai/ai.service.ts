@@ -1,6 +1,6 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { OpenAIService } from './openai.service';
+import { GeminiService } from './gemini.service';
 import { PLAN_LIMITS } from '../../shared';
 import type { AIAction } from '../../shared';
 
@@ -8,7 +8,7 @@ import type { AIAction } from '../../shared';
 export class AIService {
   constructor(
     private prisma: PrismaService,
-    private openai: OpenAIService,
+    private gemini: GeminiService,
   ) {}
 
   async processAction(
@@ -21,29 +21,29 @@ export class AIService {
     await this.checkUsageLimit(userId, action);
 
     // Выполняем действие
-    let result: string;
+    let aiResult: { text: string; tokens: number };
 
     switch (action) {
       case 'summarize':
-        result = await this.openai.summarize(content);
+        aiResult = await this.gemini.summarize(content);
         break;
       case 'explain':
-        result = await this.openai.explain(content);
+        aiResult = await this.gemini.explain(content);
         break;
       case 'extract':
-        result = await this.openai.extract(content);
+        aiResult = await this.gemini.extract(content);
         break;
       case 'translate':
-        result = await this.openai.translate(content, targetLanguage || 'en');
+        aiResult = await this.gemini.translate(content, targetLanguage || 'en');
         break;
       default:
         throw new ForbiddenException('Unknown action');
     }
 
-    // Записываем использование
-    await this.recordUsage(userId, action);
+    // Записываем использование с реальным количеством токенов
+    await this.recordUsage(userId, action, aiResult.tokens);
 
-    return { success: true, result };
+    return { success: true, result: aiResult.text };
   }
 
   private async checkUsageLimit(userId: string, action: AIAction) {
@@ -79,12 +79,12 @@ export class AIService {
     }
   }
 
-  private async recordUsage(userId: string, action: string) {
+  private async recordUsage(userId: string, action: string, tokens: number) {
     await this.prisma.usageRecord.create({
       data: {
         userId,
         action,
-        tokens: 0, // TODO: получать из OpenAI response
+        tokens,
       },
     });
   }

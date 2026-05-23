@@ -2,7 +2,7 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StripeService } from './stripe.service';
-import { Plan, SubscriptionStatus } from '@prisma/client';
+import { Plan, SubscriptionStatus } from '../../../generated/prisma/client';
 
 @Injectable()
 export class BillingService {

@@ -12,7 +12,7 @@
     "default_title": "AI Web Companion"
   },
   "side_panel": {
-    "default_path": "sidepanel/index.html"
+    "default_path": "src/sidepanel/index.html"
   },
   "background": {
     "service_worker": "background/index.js",
@@ -29,7 +29,8 @@
     "activeTab",
     "sidePanel",
     "storage",
-    "scripting"
+    "scripting",
+    "identity"
   ],
   "host_permissions": [
     "<all_urls>"

@@ -1,4 +1,5 @@
 // Background service worker
+import { fetchWithAuth, API_BASE_URL } from '../shared/api';
 
 // Открытие side panel при клике на иконку
 chrome.action.onClicked.addListener(async (tab) => {
@@ -18,6 +19,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'AI_REQUEST') {
     // Запрос к AI API
     handleAIRequest(message.payload).then(sendResponse);
+    return true;
+  }
+
+  if (message.type === 'CREATE_CHECKOUT_SESSION') {
+    // Запрос на создание Stripe checkout session
+    handleCreateCheckout(message.payload).then(sendResponse);
     return true;
   }
 });
@@ -71,23 +78,52 @@ function extractPageContent(): string {
   return text;
 }
 
-async function handleAIRequest(payload: { action: string; content: string }): Promise<unknown> {
-  // TODO: Реализовать вызов backend API
-  const API_URL = 'http://localhost:3000/api/v1';
-  
+async function handleAIRequest(
+  payload: { action: string; content: string; targetLanguage?: string },
+): Promise<unknown> {
   try {
-    const token = await chrome.storage.local.get('accessToken');
-    
-    const response = await fetch(`${API_URL}/ai/${payload.action}`, {
+    const body: Record<string, string> = { content: payload.content };
+    if (payload.targetLanguage) {
+      body.targetLanguage = payload.targetLanguage;
+    }
+
+    const response = await fetchWithAuth(`${API_BASE_URL}/ai/${payload.action}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token.accessToken || ''}`,
-      },
-      body: JSON.stringify({ content: payload.content }),
+      body: JSON.stringify(body),
     });
-    
-    return await response.json();
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data.message || 'Request failed',
+        statusCode: response.status,
+      };
+    }
+
+    return data;
+  } catch (error) {
+    return { success: false, error: 'Network error. Check your internet connection.' };
+  }
+}
+
+async function handleCreateCheckout(
+  payload: { plan: 'personal' | 'pro' },
+): Promise<unknown> {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/billing/create-session`, {
+      method: 'POST',
+      body: JSON.stringify({ plan: payload.plan }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json();
+      return { success: false, error: data.message || 'Failed to create checkout session' };
+    }
+
+    const data = await response.json();
+    return { success: true, url: data.url };
   } catch (error) {
     return { success: false, error: 'Network error' };
   }
